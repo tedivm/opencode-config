@@ -1,5 +1,7 @@
 # Typer CLI
 
+> **Python-specific.** Use only for Python projects using Typer. For other languages, adapt the underlying patterns (async bridge, command help text, typed arguments/options, error vs. success output, exit codes) to your language's CLI framework.
+
 CLI command patterns for the Interfaces and Implementation Detail sections.
 
 ---

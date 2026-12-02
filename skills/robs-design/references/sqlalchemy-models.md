@@ -1,5 +1,7 @@
 # SQLAlchemy Models
 
+> **Python-specific.** Use only for Python projects using SQLAlchemy. For other languages, adapt the underlying patterns (primary keys, foreign keys with cascade, timestamps, unique constraints, docstrings) to your language's ORM.
+
 Complete relational model examples for the Data Storage section.
 
 ---

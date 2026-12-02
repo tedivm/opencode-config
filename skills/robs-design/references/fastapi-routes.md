@@ -1,5 +1,7 @@
 # FastAPI Routes
 
+> **Python-specific.** Use only for Python projects using FastAPI. For other languages, adapt the underlying patterns (router per domain, response models, status codes, error handling, session-per-request, pagination) to your language's web framework.
+
 REST endpoint patterns for the Interfaces and Implementation Detail sections.
 
 ---

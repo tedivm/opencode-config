@@ -1,5 +1,7 @@
 # In-Memory Models
 
+> **Python-specific.** Use only for Python projects. For other languages, adapt the underlying patterns (nested structs for state, typed maps over untyped ones, docstrings on classes, UUID for identity, string refs for content) to your language's equivalent.
+
 Dataclass and in-memory state patterns for designs that don't use a database.
 
 ---

@@ -1,5 +1,7 @@
 # Pydantic Schemas
 
+> **Python-specific.** Use only for Python projects using Pydantic. For other languages, adapt the underlying patterns (input/output separation, field descriptions, discriminated unions, validators) to your language's schema library.
+
 Input/output schema patterns and discriminated unions for the Data Structures section.
 
 ---
