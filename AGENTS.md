@@ -212,6 +212,8 @@ You MUST use open-source libraries and third-party tools instead of creating you
 
 Use subagents aggressively for any work that can run in parallel. If you have a todo list with multiple independent items, batch them into `general` subagents and launch them all at once. Never do sequential work when parallel work is possible.
 
+**Load the `selecting-models` skill before launching a subagent for the first time in a session.** The skill maps task classes to the models with the best published evidence, so each subagent runs on a model chosen for its task instead of inheriting the session's. Load it once, then pass the chosen `model` when you launch subagents.
+
 **How to use them:**
 
 - Launch multiple `task` tool calls in a single response — they run concurrently

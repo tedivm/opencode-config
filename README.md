@@ -46,6 +46,7 @@ Custom agent skills in `skills/`:
 | `rendering-mermaid`      | Render mermaid diagrams to PNG, SVG, or PDF                      |
 | `robs-design`            | Rob's system design standard, used with openspec                 |
 | `robs-theme`             | Rob's Style Guide design system (colors, typography, components) |
+| `selecting-models`       | Choose models by task-specific benchmark evidence                |
 
 ## Commands
 
