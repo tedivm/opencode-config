@@ -29,14 +29,31 @@ Write the document in this exact order. Omit sections that don't apply.
 12. **`## Documentation Plan`** — Prose sections (not tables) per doc file
 13. **`## Risks / Trade-offs`** — Prose sections with **Risk:** and **Mitigation:** paragraphs
 
+## Language adaptation
+
+This skill defines **language-agnostic design patterns**. The structure, discipline, and level of detail apply regardless of technology stack.
+
+**Always adapt code examples to the project's language and conventions:**
+
+- Use the project's ORM, schema library, web framework, CLI library, and task runner — not Python defaults
+- Follow the project's existing file structure, naming conventions, import patterns, and type annotations
+- If the project uses Go, write Go structs, Go handlers, Go CLI commands. If Rust, write Rust structs, Axum routes, clap commands. If TypeScript, write TypeScript interfaces, Express/Fastify routes, etc.
+- Reference files in this skill are **Python-specific**. Load them only for Python projects using those libraries
+
+**Before writing the design:**
+
+1. Read `docs/dev/architecture.md` if it exists — it defines the project's actual conventions
+2. Scan existing source files to understand naming, structure, and patterns
+3. Write all code examples in the project's language matching its style
+
 ### Context example
 
 ```markdown
 ## Context
 
-The project has infrastructure scaffolding (FastAPI, async SQLAlchemy 2.0, Celery, Docker Compose) but zero domain functionality. No models, no routes, no business logic. This design establishes the first complete data flow.
+The project has infrastructure scaffolding (web framework, ORM, background task runner, Docker Compose) but zero domain functionality. No models, no routes, no business logic. This design establishes the first complete data flow.
 
-The architecture follows the existing template's conventions: async SQLAlchemy with `mapped_column`, Pydantic v2 settings, Typer CLI with `@syncify`, and the router pattern for FastAPI.
+The architecture follows the existing template's conventions: [describe the project's actual conventions — ORM patterns, config system, CLI framework, routing pattern].
 ```
 
 ### References example
@@ -44,9 +61,9 @@ The architecture follows the existing template's conventions: async SQLAlchemy w
 ```markdown
 ## References
 
-- [feedparser docs](https://feedparser.readthedocs.io/) — Defines how feed parsing and normalization behave, informing the URL normalization strategy.
-- [SQLAlchemy async session docs](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html) — Validates the `_syncify` bridge pattern for running async sessions inside Celery tasks.
-- [FastAPI dependency injection](https://fastapi.tiangolo.com/tutorial/dependencies/) — Informs how service instances are injected into route handlers.
+- [Library X docs](https://example.com/) — Defines how [capability] behaves, informing the [strategy].
+- [Framework Y docs](https://example.com/) — Validates the [pattern] for [use case].
+- [Library Z docs](https://example.com/) — Informs how [component] is wired into [other component].
 ```
 
 ### Goals / Non-Goals example
@@ -59,7 +76,7 @@ The architecture follows the existing template's conventions: async SQLAlchemy w
 - 7 domain models with migration
 - URL normalization for source uniqueness
 - Global article deduplication by URL
-- Feed fetching service using `feedparser` + `httpx`
+- Feed fetching service using [library] + [http client]
 - REST API: CRUD for sources, list/detail for articles
 - CLI commands: `fetch` and `seed`
 - Settings: `default_fetch_interval`, `feed_fetch_timeout`
@@ -80,7 +97,7 @@ Each decision is a numbered subsection: `### D1: <name>`, `### D2: <name>`, etc.
 Every decision must include:
 
 1. **Decision statement** — What was chosen and why, in prose
-2. **Code** — Full, working code. Not pseudocode. Not stubs. Include file path comments (`# package/module/file.py`)
+2. **Code** — Full, working code. Not pseudocode. Not stubs. Include file path comments matching the project's conventions
 3. **Alternatives considered** — `**Alternative considered:**` followed by what was rejected and why
 4. **Rationale** — Inline prose explaining the choice
 5. **Trade-offs** — Note any downsides, deferred work, or future migration needs
@@ -90,35 +107,46 @@ Decisions are separated by `---` (horizontal rule).
 ### Decision example — with code
 
 ````markdown
-### D1: URL normalization with `yarl`
+### D1: URL normalization
 
-**Decision:** Source URLs are normalized before storage and uniqueness checks using `yarl.URL`. Normalization: lowercase scheme and host, strip trailing path slashes, remove default ports (`:80` for HTTP, `:443` for HTTPS), drop query and fragment.
+**Decision:** Source URLs are normalized before storage and uniqueness checks. Normalization: lowercase scheme and host, strip trailing path slashes, remove default ports (`:80` for HTTP, `:443` for HTTPS), drop query and fragment.
 
-```python
-# package/services/feed.py
-from yarl import URL
-
-
-def normalize_url(raw: str) -> str:
-    """Normalize a feed URL for consistent storage and deduplication."""
-    url = URL(raw)
-    if (url.scheme == "http" and url.port == 80) or (url.scheme == "https" and url.port == 443):
-        url = url.with_port(None)
-    path = url.path.rstrip("/") or "/"
-    return str(url.with_path(path).with_query(None).with_fragment(None))
+```[language]
+// package/services/feed.[ext]
+// Normalize a URL for consistent storage and deduplication.
+func normalizeURL(raw string) string {
+    u, err := url.Parse(raw)
+    if err != nil {
+        return raw
+    }
+    u.Scheme = strings.ToLower(u.Scheme)
+    u.Host = strings.ToLower(u.Host)
+    // Remove default ports
+    if (u.Scheme == "http" && u.Port() == "80") ||
+       (u.Scheme == "https" && u.Port() == "443") {
+        u.Host = u.Hostname()
+    }
+    u.Path = strings.TrimRight(u.Path, "/")
+    if u.Path == "" {
+        u.Path = "/"
+    }
+    u.RawQuery = ""
+    u.Fragment = ""
+    return u.String()
+}
 ```
 ````
 
-`yarl` is chosen over `urllib.parse` because it provides an immutable URL object with clean manipulation methods and handles edge cases (Unicode domains, IPv6 literals) that manual parsing would miss.
+[Describe the chosen library or stdlib approach and why it was selected over alternatives. Note any edge cases it handles.]
 
-**Alternative considered:** `urllib.parse.urlparse` (stdlib). Rejected — requires manual reassembly, more error-prone for edge cases.
+**Alternative considered:** [Alternative library or approach]. Rejected — [reason].
 
 ### Decision example — architecture (no code)
 
 ```markdown
 ### D2: In-memory state only for Phase 1
 
-**Choice:** Player state is a Python dataclass held in memory for the duration of a session. It is not persisted between sessions.
+**Choice:** Entity state is held in memory for the duration of a session. It is not persisted between sessions.
 
 **Alternatives considered:**
 
@@ -134,54 +162,45 @@ def normalize_url(raw: str) -> str:
 
 Write the complete class/structure with every field:
 
-- Identity: `id` as `Mapped[UUID]` with `primary_key=True, default=uuid4` (or equivalent)
-- References: all foreign key / reference columns with appropriate cascade behavior
-- Timestamps: `created_at` / `updated_at` with `DateTime(timezone=True)`
-- Constraints: `UniqueConstraint` in `__table_args__` when composite uniqueness is needed
-- Docstrings: explaining purpose and any future-expansion notes
+- **Identity:** Primary key (e.g., UUID) with auto-generation
+- **References:** All foreign key / reference columns with appropriate cascade behavior
+- **Timestamps:** `created_at` / `updated_at` with timezone-aware datetime types
+- **Constraints:** Unique constraints (composite or single-column) where needed
+- **Docstrings / comments:** Explaining purpose and any future-expansion notes
 
-Do not defer FK constraints to "later" unless the referenced table genuinely doesn't exist yet. If a FK target doesn't exist, create the column as a plain nullable `UUID` with a `comment` noting the future FK.
+Do not defer FK constraints to "later" unless the referenced table genuinely doesn't exist yet. If a FK target doesn't exist, create the column as a plain nullable ID with a comment noting the future FK.
 
-**See [references/sqlalchemy-models.md](references/sqlalchemy-models.md) for relational model examples.**
-**See [references/in-memory-models.md](references/in-memory-models.md) for dataclass and in-memory examples.**
+Adapt the syntax to the project's ORM or data-access layer. Use the project's existing conventions for types, nullability, and defaults.
+
+**See [references/sqlalchemy-models.md](references/sqlalchemy-models.md) for Python/SQLAlchemy projects.**
+**See [references/in-memory-models.md](references/in-memory-models.md) for Python dataclass patterns (adapt the structure to your language's equivalent).**
 
 ### Data Structures
 
-Write complete input and output schemas. Separate input from output — never reuse the same model for both. Include `Field(...)` with `description` and `default`/`optional` annotations.
+Write complete input and output schemas. Separate input from output — never reuse the same model for both. Include field descriptions, defaults, and type annotations matching the project's conventions.
 
-```python
-# package/schemas/source.py
-from datetime import datetime
-from pydantic import BaseModel, Field
-from uuid import UUID
+```[language]
+// Input schema — what the client sends
+type SourceCreate struct {
+    URL  string `json:"url"   description:"Feed URL. Normalized before storage."`
+    Name *string `json:"name,omitempty" description:"Optional display name."`
+}
 
-
-class SourceCreate(BaseModel):
-    url: str = Field(
-        description="Feed URL. Will be normalized before storage.",
-        examples=["https://feeds.example.com/rss"],
-    )
-    name: str | None = Field(
-        default=None,
-        description="Optional display name. Derived from feed on first fetch if omitted.",
-    )
-
-
-class SourceRead(BaseModel):
-    id: UUID = Field(description="Unique identifier.")
-    url: str = Field(description="Normalized URL.")
-    name: str | None = Field(description="Display name.")
-    is_default: bool = Field(description="Whether this is a built-in default source.")
-    added_at: datetime = Field(description="When the source was added.")
-    last_fetched_at: datetime | None = Field(
-        default=None,
-        description="When the source was last successfully fetched.",
-    )
+// Output schema — what the client receives
+type SourceRead struct {
+    ID            uuid      `json:"id"`
+    URL           string    `json:"url"`
+    Name          *string   `json:"name,omitempty"`
+    IsDefault     bool      `json:"is_default"`
+    AddedAt       time.Time `json:"added_at"`
+    LastFetchedAt *time.Time `json:"last_fetched_at,omitempty"`
+}
 ```
 
-For complex discriminated unions (condition trees, step types, event types), use Pydantic's `Annotated[Union[...], Field(discriminator="type")]` pattern.
+For complex discriminated unions (condition trees, step types, event types), use your language's equivalent of tagged unions or sealed types with a discriminator field.
 
-**See [references/pydantic-schemas.md](references/pydantic-schemas.md) for schema patterns and discriminated unions.**
+**See [references/pydantic-schemas.md](references/pydantic-schemas.md) for Python/Pydantic projects.**
+**See [references/discriminated-unions.md](references/discriminated-unions.md) for Python/Pydantic discriminated union patterns (adapt the structure to your language's equivalent).**
 
 ### Service classes
 
@@ -189,40 +208,34 @@ Write the complete class with all methods:
 
 - Constructor with configuration from settings
 - Core business logic methods (upsert, fetch, parse, etc.)
-- Helper methods (`_extract_*`, `_parse_*`, `_detect_*`)
-- Custom exception classes
+- Helper methods (prefixed or named conventionally for the language)
+- Custom exception / error types
 - Error handling and logging
 
-Include the full method body — not just signatures. Every public method gets a docstring. Use `logger.getLogger(__name__)` for logging.
+Include the full method body — not just signatures. Every public method gets a docstring or equivalent documentation comment. Use the project's standard logger.
 
 ### Background tasks
 
-Use a `_syncify` pattern to bridge async service code from sync task runners. Never scatter `asyncio.run()` through task bodies — define a `_syncify` wrapper and thin sync helpers for cache/DB operations.
+Bridge async service code from sync task runners using a wrapper pattern. Never scatter ad-hoc async-runtime calls through task bodies — define a reusable bridge function and thin sync helpers for cache/DB operations.
 
-Structure: `_syncify` function + sync cache/DB wrappers + `async def _impl(...)` + `@celery.task` decorated sync entry point that calls `_syncify(_impl)`.
+Structure: bridge function + sync cache/DB wrappers + async implementation function + decorated sync entry point that calls the bridge.
 
-**See [references/celery-tasks.md](references/celery-tasks.md) for full task patterns.**
+**See [references/celery-tasks.md](references/celery-tasks.md) for Python/Celery projects.**
 
 ### CLI commands
 
-Show the full command function with the sync bridge decorator (`@syncify`).
+Show the full command function with the async bridge decorator (or equivalent pattern for the language).
 
-**See [references/typer-cli.md](references/typer-cli.md) for CLI command patterns.**
+**See [references/typer-cli.md](references/typer-cli.md) for Python/Typer projects.**
 
 ### Settings
 
-Show the exact `Field(...)` definitions with `default` and `description`:
+Show the exact field definitions with `default` and `description` matching the project's configuration system:
 
-```python
-# package/conf/settings.py
-default_fetch_interval: int = Field(
-    default=30,
-    description="Interval in minutes between automatic fetches.",
-)
-feed_fetch_timeout: int = Field(
-    default=30,
-    description="Timeout in seconds for individual HTTP requests.",
-)
+```[language]
+// package/config/settings.[ext]
+DefaultFetchInterval int    `env:"DEFAULT_FETCH_INTERVAL" default:"30" description:"Interval in minutes between automatic fetches."`
+FeedFetchTimeout     int    `env:"FEED_FETCH_TIMEOUT"     default:"30" description:"Timeout in seconds for individual HTTP requests."`
 ```
 
 ### Interfaces
@@ -260,8 +273,8 @@ The Interfaces section covers all applicable types — use the table/list format
 | `list_sources` | —          | `SourceRead[]` | List all sources |
 ```
 
-**See [references/fastapi-routes.md](references/fastapi-routes.md) for REST endpoint patterns.**
-**See [references/typer-cli.md](references/typer-cli.md) for CLI command patterns.**
+**See [references/fastapi-routes.md](references/fastapi-routes.md) for Python/FastAPI projects.**
+**See [references/typer-cli.md](references/typer-cli.md) for Python/Typer projects.**
 
 ### Accessibility
 
@@ -372,11 +385,11 @@ Use subsection headers, not tables. Each doc file gets its own `### <file path>`
 
 Document all new endpoints: sources CRUD, article listing and detail, pagination parameters, error responses, and the paginated response shape. Include the request/response models and example curl commands.
 
-### `docs/dev/celery.md`
+### `docs/dev/background-tasks.md`
 
 **Audience:** Developers
 
-Document the periodic task (scheduling, lock for overlap prevention) and manual task. Cover the `_syncify` bridge pattern for running async service code from sync task runners. Include the lock key format and TTL behavior.
+Document the periodic task (scheduling, lock for overlap prevention) and manual task. Cover the async-bridge pattern for running async service code from sync task runners. Include the lock key format and TTL behavior.
 ```
 
 ## Architecture review and changes
@@ -416,12 +429,12 @@ If the file does not exist, note this explicitly: "No `docs/dev/architecture.md`
 
 ## Advanced features
 
-Library-specific reference files — load these when writing the corresponding sections of your design:
+The reference files below are **Python-specific**. Load them only when working on a Python project using the corresponding libraries. For other languages, adapt the underlying patterns (model structure, input/output separation, discriminated unions, background task bridging, CLI command structure) to the project's language and framework conventions.
 
-- **SQLAlchemy models**: [references/sqlalchemy-models.md](references/sqlalchemy-models.md)
-- **Pydantic schemas**: [references/pydantic-schemas.md](references/pydantic-schemas.md)
-- **FastAPI routes**: [references/fastapi-routes.md](references/fastapi-routes.md)
-- **Typer CLI**: [references/typer-cli.md](references/typer-cli.md)
-- **Celery tasks**: [references/celery-tasks.md](references/celery-tasks.md)
-- **In-memory models**: [references/in-memory-models.md](references/in-memory-models.md)
-- **Discriminated unions**: [references/discriminated-unions.md](references/discriminated-unions.md)
+- **SQLAlchemy models** (Python): [references/sqlalchemy-models.md](references/sqlalchemy-models.md)
+- **Pydantic schemas** (Python): [references/pydantic-schemas.md](references/pydantic-schemas.md)
+- **FastAPI routes** (Python): [references/fastapi-routes.md](references/fastapi-routes.md)
+- **Typer CLI** (Python): [references/typer-cli.md](references/typer-cli.md)
+- **Celery tasks** (Python): [references/celery-tasks.md](references/celery-tasks.md)
+- **In-memory models** (Python dataclasses): [references/in-memory-models.md](references/in-memory-models.md)
+- **Discriminated unions** (Python/Pydantic): [references/discriminated-unions.md](references/discriminated-unions.md)

@@ -32,7 +32,7 @@
   },
 
   // Active provider and default models
-  "enabled_providers": ["vllm"],
+  "enabled_providers": ["vllm", "opencode-go"],
   "model": "vllm/qwen_27b",
 
   // Agent overrides

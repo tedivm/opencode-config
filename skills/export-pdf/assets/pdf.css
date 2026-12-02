@@ -1,0 +1,233 @@
+/* ============================================================
+   PDF Export — print-optimized styles for weasyprint
+   Clean, light-theme styling with proper page breaks
+   ============================================================ */
+
+/* --- Page setup --- */
+@page {
+  size: A4;
+  margin: 1.5cm 2cm;
+
+  @bottom-center {
+    content: counter(page);
+    font-size: 9px;
+    color: #888;
+  }
+}
+
+@page :first {
+  @bottom-center { content: none; }
+}
+
+/* --- Reset and base --- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 10pt;
+}
+
+body {
+  font-family: 'Source Serif 4', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  color: #1a1a1a;
+  line-height: 1.5;
+  max-width: none;
+}
+
+/* --- Headings --- */
+h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #111;
+  margin: 1.5rem 0 0.75rem;
+  line-height: 1.25;
+  page-break-after: avoid;
+}
+
+h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #222;
+  margin: 1.75rem 0 0.6rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid #ddd;
+  line-height: 1.3;
+  page-break-after: avoid;
+}
+
+h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #333;
+  margin: 1.4rem 0 0.5rem;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #444;
+  margin: 1.2rem 0 0.4rem;
+  page-break-after: avoid;
+}
+
+h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #555;
+  margin: 1rem 0 0.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  page-break-after: avoid;
+}
+
+h6 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #666;
+  margin: 1rem 0 0.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  page-break-after: avoid;
+}
+
+/* --- Paragraphs and text --- */
+p {
+  margin: 0.6rem 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+/* --- Links --- */
+a {
+  color: #1a56db;
+  text-decoration: none;
+  border-bottom: 1px solid #c0d0e8;
+}
+
+a[href]::after {
+  content: " [" attr(href) "]";
+  font-size: 0.8em;
+  color: #666;
+}
+
+/* Don't show URLs for internal anchors */
+a[href^="#"]::after {
+  content: "";
+}
+
+/* --- Code --- */
+code {
+  font-family: 'Source Code Pro', 'Roboto Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: #f4f5f7;
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+  color: #c7254e;
+}
+
+pre {
+  font-family: 'Source Code Pro', 'Roboto Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.82em;
+  line-height: 1.5;
+  background: #f4f5f7;
+  color: #1a1a1a;
+  padding: 0.9rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #e2e4e8;
+  margin: 0.75rem 0;
+  overflow: hidden;
+  page-break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  border-radius: 0;
+}
+
+/* --- Blockquotes --- */
+blockquote {
+  border-left: 3px solid #ccc;
+  padding: 0.5rem 0 0.5rem 1rem;
+  margin: 0.75rem 0;
+  color: #444;
+  font-style: italic;
+  background: #fafbfc;
+}
+
+/* --- Lists --- */
+ul, ol {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+li {
+  margin: 0.25rem 0;
+}
+
+ul li::marker, ol li::marker {
+  color: #888;
+}
+
+/* --- Tables --- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.92em;
+  page-break-inside: auto;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  page-break-inside: avoid;
+}
+
+th {
+  background: #f4f5f7;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 2px solid #ccc;
+}
+
+td {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid #e2e4e8;
+  vertical-align: top;
+}
+
+/* --- Images (mermaid diagrams) --- */
+img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1rem 0;
+  page-break-inside: avoid;
+}
+
+/* --- Horizontal rules --- */
+hr {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 1.5rem 0;
+}
+
+/* --- Page break helpers --- */
+.page-break {
+  page-break-before: always;
+}
+
+/* --- Footer / header in document --- */
+header, footer {
+  page-break-after: always;
+}

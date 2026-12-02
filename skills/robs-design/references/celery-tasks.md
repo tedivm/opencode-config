@@ -1,5 +1,7 @@
 # Celery Tasks
 
+> **Python-specific.** Use only for Python projects using Celery. For other languages, adapt the underlying patterns (async bridge, sync cache/DB wrappers, overlap prevention with locks, periodic scheduling, per-item error handling) to your language's task queue.
+
 Background task patterns for the Implementation Detail section.
 
 ---

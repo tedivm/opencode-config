@@ -3,8 +3,10 @@ description: You must use this subagent when verifying information against exter
 mode: subagent
 permissions:
   - action: edit
+    resource: "*"
     effect: deny
   - action: shell
+    resource: "*"
     effect: deny
 ---
 

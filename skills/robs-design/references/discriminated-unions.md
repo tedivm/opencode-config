@@ -1,5 +1,7 @@
 # Discriminated Unions
 
+> **Python-specific.** Use only for Python projects using Pydantic. For other languages, adapt the underlying patterns (type-tagged variants, discriminator fields, recursive unions, cross-field validators, normalizers from config formats) to your language's equivalent (sealed types, sum types, interfaces with discriminators).
+
 Complex discriminated union patterns for Pydantic models — condition trees, step types, event types, and YAML-to-Python mapping.
 
 ---
