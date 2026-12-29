@@ -44,7 +44,7 @@
     // Give explore subagent access to web scraping and docs search
     "explore": {
       "permissions": [
-        { "action": "firecrawl_*", "resource": "*", "effect": "allow" },
+        { "action": "donsetch_*", "resource": "*", "effect": "allow" },
         { "action": "context7_*", "resource": "*", "effect": "allow" },
       ],
     },
@@ -67,22 +67,31 @@
         "command": ["npx", "-y", "@sveltejs/mcp"],
       },
       // Web scraping and search (replaces built-in webfetch/websearch)
-      "firecrawl": {
+      // "firecrawl": {
+      //   "type": "local",
+      //   "command": [
+      //     "npx",
+      //     "-y",
+      //     "@respawn-app/tool-filter-mcp",
+      //     "--upstream",
+      //     "https://search.brain.tdvm.net/firecrawl-mcp/mcp",
+      //     "--deny",
+      //     "firecrawl_interact.*,firecrawl_extract,firecrawl_agent.*,firecrawl_parse,firecrawl_search_feedback,firecrawl_feedback,firecrawl_monitor.*,firecrawl_research_search_papers,firecrawl_research_inspect_paper,firecrawl_research_related_papers,firecrawl_research_read_paper",
+      //   ],
+      // },
+      // Web scraping and search: pinned local DonSeTch v5.7.17 setup (projects/donsetch)
+      "donsetch": {
         "type": "local",
         "command": [
-          "npx",
-          "-y",
-          "@respawn-app/tool-filter-mcp",
-          "--upstream",
-          "https://search.brain.tdvm.net/firecrawl-mcp/mcp",
-          "--deny",
-          "firecrawl_interact.*,firecrawl_extract,firecrawl_agent.*,firecrawl_parse,firecrawl_search_feedback,firecrawl_feedback,firecrawl_monitor.*,firecrawl_research_search_papers,firecrawl_research_inspect_paper,firecrawl_research_related_papers,firecrawl_research_read_paper",
+          "/Users/tedivm/.config/opencode/projects/donsetch/run.sh",
+          "mcp",
+          "--supervised",
         ],
       },
     },
   },
 
-  // Disable built-in web search tools in favor of firecrawl
+  // Disable built-in web search tools in favor of donsetch
   "permissions": [{ "action": "websearch", "resource": "*", "effect": "deny" }],
 
   // Plugins

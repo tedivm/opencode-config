@@ -1,6 +1,6 @@
 ---
 name: making-prs
-description: "Use when creating a pull request, preparing changes for review, or pushing work to GitHub. Handles quality checks, branch management, conventional commits, openspec archival, and PR creation end-to-end."
+description: "Use when creating a pull request, preparing changes for review, or pushing work to GitHub. Handles quality checks, branch management, changelog updates under Unreleased, conventional commits, openspec archival, and PR creation end-to-end."
 license: MIT
 metadata:
   author: Robert Hafner
@@ -9,7 +9,7 @@ metadata:
 
 ## Quick start
 
-Run quality checks, verify openspec status, create a feature branch, commit with conventional format, and open a PR.
+Run quality checks, verify openspec status, create a feature branch, update the changelog under Unreleased, commit with conventional format, and open a PR.
 
 ## Workflow
 
@@ -41,7 +41,24 @@ If the project uses OpenSpec (check for `.openspec/` directory or `openspec.json
    - Create and checkout the new branch: `git checkout -b <branch-name>`.
 4. If already on a non-default branch, proceed.
 
-### 4. Stage and Commit
+### 4. Update the Changelog
+
+Every PR must update the changelog before staging and committing. Load and follow the `managing-changelogs` skill for entry format and curation, with these PR-specific rules:
+
+1. Find the project changelog (`CHANGELOG.md` at the repository root, or an existing `HISTORY.md`, `NEWS.md`, or `RELEASES.md`). If none exists, create `CHANGELOG.md` with `# Changelog` and a `## [Unreleased]` section.
+2. Ensure `## [Unreleased]` is the first section below the title and any preserved intro. It has no version and no date. Never add an unreleased change under a released version heading.
+3. Add the PR's change as an entry inside `## [Unreleased]` under the appropriate category:
+   - `### Changed` — changes to existing functionality, deprecations, and breaking changes
+   - `### Added` — new functionality or new documentation for an undocumented feature
+   - `### Removed` — removed functionality
+   - `### Fixed` — bug fixes and security fixes
+
+   Keep categories in that order and omit empty ones. Write one imperative, self-describing line per logical change, prefix breaking changes with `**Breaking:**` and list them first in their category, and merge multiple commits from the PR into one entry when they form one logical change. For maintenance-only PRs with no consumer-visible effect, add a brief entry under `### Changed`; release curation can drop non-notable entries later. See `managing-changelogs` for the full entry format.
+
+4. Include a Markdown reference link only when the target already exists (for example an issue or ticket). Do not invent a PR number, issue number, or commit hash before it exists; PR and commit links are added at release time. Omit authors when unknown or when the project has a single contributor.
+5. Do not assign a version or date, cut a release, or modify released entries. Only add to `## [Unreleased]`.
+
+### 5. Stage and Commit
 
 1. Stage all changes: `git add -A`.
 2. Determine the conventional commit type by analyzing the changes:
@@ -73,7 +90,7 @@ refactor(parser): extract tokenization into standalone module
 
 4. Commit: `git commit -m "<title>" [-m "<body>"]`.
 
-### 5. Push and Create PR
+### 6. Push and Create PR
 
 1. Push the branch: `git push -u origin <branch-name>`.
 2. Generate a PR title and body:
@@ -90,7 +107,7 @@ refactor(parser): extract tokenization into standalone module
    ```
 4. Present the PR URL to the user.
 
-### 6. Post-Merge Cleanup
+### 7. Post-Merge Cleanup
 
 When the user confirms the PR has been merged:
 
@@ -103,5 +120,6 @@ When the user confirms the PR has been merged:
 - Never commit directly to the default branch.
 - Always run quality checks before committing.
 - Always verify openspec status if the project uses it.
+- Always update the project changelog (`CHANGELOG.md` for new files) as part of every PR, adding entries under `## [Unreleased]` with no version or date.
 - Use conventional commit format for all commit messages.
 - PR bodies should focus on _what changed_ and _what reviewers should focus on_, not a line-by-line diff.
