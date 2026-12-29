@@ -218,6 +218,8 @@ Use subagents aggressively for any work that can run in parallel. If you have a 
 
 **Never use Grok models** (`grok-*`, xAI/SpaceXSI) — not for a subagent, session, agent, command, or fallback, regardless of what any default, config, or task suggests. If a Grok model is requested or configured, replace it with a model chosen via `selecting-models` and say so.
 
+**Never use `deepseek-v4.1-flash-fast` unless the user explicitly asks for it.** Use standard `deepseek-v4.1-flash` instead; do not select the fast variant by default, for research, or as a fallback.
+
 **How to use them:**
 
 - Launch multiple `task` tool calls in a single response — they run concurrently

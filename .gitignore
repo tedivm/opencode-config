@@ -7,3 +7,4 @@ bun.lock
 .openai_api_key
 skills/playwright-cli
 service.json
+projects/

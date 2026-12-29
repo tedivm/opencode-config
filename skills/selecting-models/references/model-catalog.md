@@ -6,7 +6,8 @@ Verified 2026-12-16 against `opencode models` (30 `opencode-go` ids + 2 local `v
 
 - [Refresh](#refresh)
 - [How to read the scores](#how-to-read-the-scores)
-- [Banned models](#banned-models)
+- [Right-sizing tiers](#right-sizing-tiers)
+- [Banned and opt-in models](#banned-and-opt-in-models)
 - [Benchmark scorecard](#benchmark-scorecard)
 - [Task rankings](#task-rankings)
 - [Where size misleads](#where-size-misleads)
@@ -62,9 +63,28 @@ Six rules keep these numbers honest:
 5. **DeepSWE v1.1 is frozen at 2026-09-22 and has no rows for any model released after that**, including DeepSeek 1214, GLM-5.4, MiniMax-M4, Muse Ember 1.1, SubQ Savant, GLM-5.3-adjacent refreshes, and the new OpenAI/Google models. Vals TB 4.1 and Vals Index _are_ current (Dec 14–15, Mini-SWE-agent avgs).
 6. **Vals runs Terminal-Bench 4.1 with its own harness** (Mini-SWE-agent, avg@3), separate from official tbench.ai rows. Keep both; never average across harnesses.
 
-## Banned models
+## Right-sizing tiers
+
+Use the lowest tier that can reliably finish the task; escalate only on a concrete failure or when the stakes clearly justify it. **Default middle ground for non-prose work — including research — is `deepseek-v4.1-flash`. All actual user-facing prose goes to `glm-5.3-flash` via a `general` subagent.** Ranking at the top of a benchmark does not justify a frontier model for routine work.
+
+| Tier                       | Use for                                                                                                                                                         | Default choices                                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Local / mechanical     | bounded chores, narrow lookups, archiving, formatting, extraction, classification, simple summaries                                                             | `vllm/qwen_27b` (≤2 concurrent); overflow `beam-contributor`                                                                                    |
+| 1 — Everyday non-prose     | research with web/docs, small/medium fixes, routine code review, tests, scripts, exploration, clear-scope refactors                                             | `deepseek-v4.1-flash` (1214); alternatives `hy4`, `step-5`, `mimo-v2.6-pro` (long context)                                                      |
+| 1 — Prose default          | **all human-facing prose** (docs, explanations, tutorials, how-tos, reference narrative, gateway/home copy, release notes, summaries, rewrites/edits)           | `glm-5.3-flash` via `general` subagent; if Flash fails/unavailable, stop and ask the user—no auto-escalation or DeepSeek fallback               |
+| 2 — Hard                   | hard debugging, complex multi-file changes, long autonomous runs, deep synthesis, security-sensitive review — after Tier 1 fails or the task clearly demands it | `qwen4-max`, `kimi-k3.1-pro`, `glm-5.3`; `minimax-m4` / `glm-5.4` only with their caveats                                                       |
+| 3 — Frontier / high-stakes | architecture-heavy work, critical OpenSpec/design reviews, novel cross-cutting problems, high cost of error                                                     | `gemini-4-argon` or `qwen4-max` (Argon all-round/multimodal; Qwen4 Max reasoning/factuality); `kimi-k3.1-pro` for long autonomous terminal work |
+
+- **Research is Tier 1 by default:** `deepseek-v4.1-flash`; `vllm/qwen_27b` for narrow/local lookups. Do not assign Argon, Kimi K3.1 Pro, Qwen4 Max, GLM-5.4, or MiniMax-M4 to routine research; escalate only when the research feeds an architecture decision or critical OpenSpec review.
+- **Prose is separate:** route drafting/rewriting of user-facing prose to a `general` subagent on `opencode-go/glm-5.3-flash`. DeepSeek produces verified source notes, code, tests, and technical analysis; it does not write final prose.
+- **Small fixes are Tier 0–1:** `vllm/qwen_27b` or `deepseek-v4.1-flash` for code/test/technical work, not a frontier model. Actual docs prose/edits go to the `glm-5.3-flash` prose subagent.
+- **Expensive models when it counts:** Argon and Qwen4 Max belong on architecture-heavy work and critical OpenSpec/design reviews (plus hardest debugging after lower tiers fail).
+- **Fallbacks stay in the same tier:** `gemini-4-argon` ↔ `qwen4-max` ↔ `kimi-k3.1-pro`; `deepseek-v4.1-flash` ↔ `hy4` / `step-5` / `glm-5.3`; `vllm/qwen_27b` → `beam-contributor` → `gpt-6-luna#low`. Prose has no automatic fallback: if `glm-5.3-flash` fails/unavailable, stop and ask the user; never auto-escalate or silently reroute prose to DeepSeek. Never drop from Argon to Haiku or another budget model; if no same-tier peer is available, report the tradeoff.
+
+## Banned and opt-in models
 
 - **All Grok models (`grok-*`, xAI/SpaceXSI) — banned by policy.** `grok-4.7` is still served on `opencode-go` (500k ctx/out, $2/$6, 169 req/5h, $15/mo) and still has live benchmark rows (AA II 35, official TB 4.1 38.8 [B], DeepSWE 71.0 [V], FrontierCode-AA 28.9 [I], Cognition FrontierCode 28.9 [B]). **Never select it** for a subagent, session, agent, command, or fallback, no matter the benchmark, cost, or task. Do not route to it, cite it as a recommendation, or use it as a last resort. If a default or config points at it, replace it with a model chosen by this skill and say so.
+- **`deepseek-v4.1-flash-fast` — opt-in only.** Same canonical 1214 weights as `deepseek-v4.1-flash`, on OpenCode's faster capacity at 2× unit price ($0.30/$1.20 vs $0.15/$0.60), a smaller $20/mo Go cap (vs $100), no published 5h estimate, and no separate benchmark. **Never select it unless the user explicitly asks for the fast variant** — not by default, for research, for latency, or as a fallback. Use standard `deepseek-v4.1-flash`.
 
 ## Benchmark scorecard
 
@@ -144,6 +164,16 @@ AA no longer lists OSWorld on its model pages. Vendor OSWorld claims for the new
 Factuality and hallucination flags (AA-Omniscience): GLM-5.4 has the lightest new-model page (11.9% hallucination, 26% accuracy); MiniMax-M4 is high (41.6% at max; 60%+ at lower efforts); DeepSeek 1214 is high (64.2% hallucination, accuracy 38.8%); Muse Ember 1.1 is weak on knowledge (25% accuracy, 24.2% hallucination — Meta itself says pair it with a stronger model); Beam 1.1 41.0% hallucination (accuracy 30.7%); GPT-6 Luna remains the worst in the catalog (~79% hallucination; non-hallucination 20.65%). Qwen4 Max has the best factuality among the active picks (AA-Omniscience accuracy 43.7%, non-hallucination 71.6%).
 
 ## Task rankings
+
+### Human-facing prose and line editing
+
+**Default: `glm-5.3-flash` via a `general` subagent.** Use it for all actual user-facing prose: documentation pages, explanations, tutorials, how-tos, reference narrative, gateway/docs-home copy, release notes, summaries, and prose rewrites/edits. Supply verified source notes, outline, voice guide, and preservation requirements (facts, links, code, commands). If Flash fails or is unavailable, stop and ask the user; never auto-escalate to `glm-5.3` or silently use DeepSeek for prose.
+
+External prose proxy: **EQ-Bench Creative Writing v3** (LLM-judged pairwise Elo, 29 Dec 2026): Kimi K3.1 Pro 2170 > GLM-5.3 2078 > GLM-5.3-Flash 1975 > Gemini 4 Argon 1755 > Qwen3.8 27B 1670 > DeepSeek V4.1 Flash 1540. GLM-5.3-Flash costs $0.15/$0.50 per 1M, $0.58/task, 6,320 req/5h, $60/mo, 62 tok/s, 1M ctx/131k out. It is slower and lower on reasoning (AA II 28 vs DeepSeek 41), so it edits verified source material rather than doing research or fact generation. EQ-Bench measures creative prose, not technical accuracy; run a local blind prose evaluation on real docs pages when changing the prose default.
+
+### Research and everyday work
+
+**Default: `deepseek-v4.1-flash` (Tier 1) for non-prose work.** AA II 41, AA TB 4.1 53.0 [I], Vals TB 44.95 [I], 230 tok/s, $0.86/task, 43,300 req/5h · $100/mo, 1M ctx + image, 384k output. Use it for web/doc research, library comparisons, bug investigation, small/medium fixes, routine code review, and general execution; verify factual claims (64.2% AA-Omniscience hallucination flag). Narrow or local-only lookups: `vllm/qwen_27b` (free, local, ≤2 concurrent). Same-tier alternatives: `hy4` (35 / 37.9 [B], $1.03), `step-5` (40 / 44.4 [I], $1.48, limited-time allowance), `mimo-v2.6-pro` for long-context analysis (AA-LCR 86.3, $0.26, slow), `glm-5.3-flash` for cheap vision ($0.58, slow). Do **not** use `gemini-4-argon`, `kimi-k3.1-pro`, `qwen4-max`, `glm-5.4`, or `minimax-m4` for routine research or small fixes. Frontier models (`gemini-4-argon` | `qwen4-max`; `kimi-k3.1-pro` for long autonomous runs) are for architecture-heavy work and critical OpenSpec/design reviews, or as escalation after a concrete Tier 1/2 failure. `claude-haiku-5-5` is a fast quality option for bounded edits/reviews, not a fallback for a frontier model. `deepseek-v4.1-flash-fast` is never selected unless the user explicitly asks for it.
 
 ### Terminal and agentic execution
 
@@ -242,7 +272,7 @@ Ranked by effective cost under this plan:
 7. **minimax-m3.1-flash** — $0.49/task, but very verbose (161M II output tokens) and 17 min/task.
 8. **subq-savant-1.4-free** — free beta, 4M context, but vendor-only evidence, region-limited, retained/reviewable, unpublished daily request cap — do not rely on it for production bulk work.
 
-`deepseek-v4.1-flash-fast` is **not** a cheaper bulk option: same 1214 weights, 2× Go unit price ($0.30/$1.20 vs $0.15/$0.60), $20/mo Go cap vs $100, and 2× peak multiplier; use standard `deepseek-v4.1-flash` unless latency matters. DeepSeek standard is also 2× during peak hours.
+`deepseek-v4.1-flash-fast` is **opt-in only** and never a bulk option: same 1214 weights, 2× Go unit price ($0.30/$1.20 vs $0.15/$0.60), $20/mo Go cap vs $100, and 2× peak multiplier. Never select it unless the user explicitly asks for the fast variant; use standard `deepseek-v4.1-flash` (also 2× during peak hours).
 
 ### Security and cyber
 
@@ -321,7 +351,7 @@ The 29 usable `opencode-go` models (the 30th Go id, `grok-4.7`, is **banned** �
 
 Notes:
 
-- **Model count:** `opencode models` lists 32 ids: 30 Go entries (29 usable Go models above + banned `grok-4.7`, 500k/500k, text+image, closed, $2/$6, >200k 2×, 169/$15, 2026-09-21) plus 2 vllm aliases for one local model. The table above has 31 active rows (29 Go + 2 vllm). `deepseek-v4.1-flash-fast` and its standard sibling share canonical `deepseek/deepseek-v4.1-flash-1214`; the "fast" id runs on OpenCode's own faster capacity at 2× price and a separate $20/mo Go cap, with no published 5h estimate and no separate benchmark. Its 2× peak multiplier matches the standard model.
+- **Model count:** `opencode models` lists 32 ids: 30 Go entries (29 usable Go models above + banned `grok-4.7`, 500k/500k, text+image, closed, $2/$6, >200k 2×, 169/$15, 2026-09-21) plus 2 vllm aliases for one local model. The table above has 31 active rows (29 Go + 2 vllm). `deepseek-v4.1-flash-fast` and its standard sibling share canonical `deepseek/deepseek-v4.1-flash-1214`; the "fast" id runs on OpenCode's own faster capacity at 2× price and a separate $20/mo Go cap, with no published 5h estimate and no separate benchmark. It is **opt-in only** — never selected unless the user explicitly asks for the fast variant. Its 2× peak multiplier matches the standard model.
 - **Go allowance mechanics:** the paid-item allowance is pooled across all paid Go models. 5-hour limit = 20% of monthly allowance (window starts on first use), weekly = 50% of monthly (resets Monday 00:00 UTC), monthly = 100% per billing cycle. Switching models draws the same pool. Per-model figures above are maximums if you use only that model. Go Plus ($40/mo) and Go Teams ($20/member/mo; Go + $5/model) have higher caps; prices per token are identical across tiers. Overages use the account balance or a pay-as-you-go provider (`opencode`, different pricing — don't mix its prices into Go math).
 - **Free-tier/day limits:** `beam-contributor`, `iceman-contributor-free`, and `subq-savant-1.4-free` show ∞ requests / ∞ monthly cap but are subject to an **unpublished daily request limit** for free models; SubQ has "its own daily request limit". Free access is limited-time in several cases and subject to region/workspace settings.
 - **Pricing changes this window:** Gemini 4 Argon's 50% intro discount ended Dec 1 (now $4/$20, allowance 142/$15 on Go — previously listed 566/$30); DeepSeek peak multiplier applies to V4 Pro, V4.1 Flash, and Flash Fast (weekdays 01:00–04:00 and 06:00–10:00 UTC, 2×); all other Go prices unchanged. models.dev and the Go endpoint differ from vendor pages for DeepSeek (Go $0.15/$0.60 vs vendor list $0.30/$1.20); Go/Zen pricing also differs.
@@ -348,7 +378,7 @@ Between 2026-11-30 and 2026-12-16:
 - **`qwen3.8-flash`** — no independent rows for this build. AA's only nearby entry is **Qwen3.8-Flash-Next** (different build: II 28, AA TB 24.2 [I], FrontierCode-AA 27.1 [I], AA-LCR 79.7, GPQA 92.3 [I], BenchLM #65 59.7) — usable only as a labeled proxy. Vendor GUI/desktop claims unverified. Do not assign production defaults until evaluated.
 - **`longcat-2.5`** — no independent rows as of Dec 16 (AA page 404, no tbench/Vals/DeepSWE/FrontierCode overall). All published rows are vendor-run; the 2.0 → 2.5 delta is large (vendor TB 4.0 38.5 [V]). BenchLM hosts a page with 25 rows but no overall score. Treat as unranked.
 - **`subq-savant-1.4-free`** — newly free beta (Dec 2/6), no AA entry at all, no tbench, no official DeepSWE, no Vals, no BenchLM score. Vendor-only claims: RULER 92.6% at 4M, AA-LCR 84.5, LongBench V2 68, DeepSWE 66.4, 4M ctx/out, always-on reasoning at low/high/max; list price $0.10/$0.50 (free on Go for a limited time). Limited regions, non-ZDR/reviewable, unpublished daily limit. Treat as unranked/unverified until a local eval or independent rows exist.
-- **`deepseek-v4.1-flash-fast`** — same canonical 1214 weights as `deepseek-v4.1-flash`; no separate AA/benchmark measurement; 2× Go price, $20/mo cap, faster dedicated capacity. Unranked separately — evaluate latency benefit before paying the burn.
+- **`deepseek-v4.1-flash-fast`** — same canonical 1214 weights as `deepseek-v4.1-flash`; no separate AA/benchmark measurement; 2× Go price, $20/mo cap, faster dedicated capacity. **Opt-in only:** never selected unless the user explicitly asks for the fast variant; use standard `deepseek-v4.1-flash`.
 - **New ranked-but-thin models:** GLM-5.4, MiniMax-M4, Muse Ember 1.1 have AA/TB/Vals rows but no DeepSWE/FrontierCode(some)/security rows and unresolved weight-release status; see gaps in the caveats above. `qwen3.8-flash` and SubQ also lack any standard board coverage.
 
 ## Benchmark caveats
@@ -386,6 +416,7 @@ Public benchmarks rank models; they do not rank models _on your tasks_. A 2-poin
 
 Independent evaluation:
 
+- EQ-Bench Creative Writing v3 — <https://eqbench.com/creative_writing.html> (external prose proxy, data as of 2026-12-29: GPT-6 Astra 2175, Kimi K3.1 Pro 2170, GLM-5.3 2078, GLM-5.3-Flash 1975, Gemini 4 Argon 1755, Qwen3.8 27B 1670, DeepSeek V4.1 Flash 1540; LLM-judged creative writing, not technical accuracy)
 - Artificial Analysis — <https://artificialanalysis.ai/leaderboards/models> and model pages, accessed 2026-12-16: `/models/gemini-4-argon`, `/models/kimi-k3-1-pro`, `/models/minimax-m4`, `/models/qwen4-max`, `/models/glm-5-4`, `/models/deepseek-v4-1-flash`, `/models/muse-ember-1-1`, `/models/step-5`, `/models/claude-haiku-5-5`, `/models/tencent-hy4`, `/models/qwen3-8-max`, `/models/glm-5-3`, `/models/mimo-v2-6-pro`, `/models/minimax-m3-1-flash`, `/models/gpt-6-luna`, `/models/glm-5-3-flash`, `/models/mimo-v2-6-flash`, `/models/gpt-5-6-luna`, `/models/deepseek-v4-pro`, `/models/qwen3-8-27b`, `/models/minimax-m3`, `/models/reflection-beam`, `/models/kimi-k3`, `/models/qwen3-7-plus`, `/models/qwen3-8-flash-next`, `/models/grok-4-7` (banned; not used) · TB 4.1 evaluation: <https://artificialanalysis.ai/evaluations/terminalbench-4-1> · IFBench: <https://artificialanalysis.ai/evaluations/ifbench> · Intelligence Index methodology: <https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index>
 - Terminal-Bench 4.1 official — <https://www.tbench.ai/leaderboard/terminal-bench/4.1> · <https://www.tbench.ai> (pinned harness/effort rows; accessed 2026-12-16)
 - Vals AI — <https://www.vals.ai> · TB 4.1: <https://www.vals.ai/benchmarks/terminal-bench-4-1> (Dec 14) · Vals Index: <https://www.vals.ai/benchmarks/vals_index> (Dec 15) · archived SWE-bench: <https://www.vals.ai/benchmarks/swebench> (Sep 1) · Harness benchmark: <https://www.vals.ai/benchmarks/harness-benchmark>

@@ -27,7 +27,7 @@ mkdir -p ./.agents/skills/<name>/
 Required fields:
 
 - `name` — must match directory name
-- `description` — 1-1024 chars, written in **third person**, specific enough for correct activation
+- `description` — 1-1024 chars, written in **third person**; tells the agent when and why to load this skill, not a summary of its contents
 
 Optional fields:
 
@@ -56,14 +56,33 @@ Determine author and license dynamically:
 
 ### Description best practices
 
-- **Be concise.** Aim for a single sentence. Every token competes with conversation context.
-- **Use imperative, action-oriented language:** "Use when extracting text from PDFs" not "Extracts text and tables from PDF files, fills forms, and merges documents."
-- **Lead with the trigger context** ("Use when...") rather than a feature list
-- **Include negative triggers** when helpful: "Don't use for Vue, Svelte, or vanilla CSS projects"
-- **Include key terms** the user is likely to mention
+The description is the only thing an agent sees before deciding whether to load the full skill. It is a routing signal, not marketing copy and not a summary of the skill's contents. Tell the agent **when and why** to load it: the user's situation, goal, symptom, or task.
 
-**Good:** "Use when extracting text from PDFs, filling forms, or merging documents."
-**Bad:** "Extracts text and tables from PDF files, fills forms, and merges documents. Use when working with PDF files or when the user mentions PDFs, forms, or document extraction."
+- **Lead with the trigger.** Start with "Use when..." and name the situation that should activate the skill, not the capabilities inside it.
+- **Describe the use case, not the implementation.** State the problem the user is facing or the outcome they need. Omit lists of techniques, frameworks, sections, features, and files the skill contains.
+- **Include the domain terms the user is likely to say.** Match real requests without restating the skill name or turning the description into a keyword dump.
+- **Keep it short.** Aim for 1–3 sentences, roughly 25–60 words including negative triggers. Every description token sits in context on every turn.
+- **Add negative triggers when useful.** Use "Don't use for..." to prevent pickup by nearby-but-different tasks and to distinguish sibling skills.
+- **Be precise, not salesy.** Avoid "comprehensive", "powerful", "helps you", "best practices", and promises.
+- **Do not duplicate the body.** Phases, how-to details, feature inventories, and file names belong in `SKILL.md` and `references/`.
+
+Ask before writing it:
+
+1. What user request or situation means "load this skill now"?
+2. What nearby request should not load it?
+3. Would the description still work if every heading and feature list in the body were hidden?
+
+**Good:**
+
+- "Use when extracting text from PDFs, filling forms, or merging documents."
+- "Use when project documentation needs to be created, audited, restructured, or migrated—especially when readers cannot find the right depth, content mixes learning with reference, or docs have drifted from the code and specs. Don't use for code comments, commit messages, changelogs, release-note-only edits, or one-off spelling fixes."
+
+**Bad:**
+
+- "Extracts text and tables from PDF files, fills forms, and merges documents. Use when working with PDF files or when the user mentions PDFs, forms, and document extraction." — buries the trigger behind a feature list.
+- "Use when creating, auditing, updating, or migrating project documentation—including personas, tutorials, how-to guides, reference, explanation, cross-linking, sub-sites, diagrams, screenshots, and subagent workflows." — inventories the body instead of saying when or why to load it.
+
+If the description reads like a feature list or a summary of the workflow, rewrite it around the user's problem.
 
 ## Write the SKILL.md body
 
@@ -255,7 +274,8 @@ Test the description in isolation with an LLM:
 
 1. Generate 3 prompts that should trigger the skill
 2. Generate 3 similar prompts that should NOT trigger it
-3. Critique the description for breadth — is it too vague or too narrow?
+3. For each prompt, check that it matches because of the user's situation or goal, not because a body feature or keyword happens to appear. If the description only works as a keyword list, rewrite it around the use case.
+4. Critique the description for breadth and focus — is it too vague, too narrow, or describing what the skill contains instead of when and why to load it?
 
 ### Logic validation
 
@@ -273,7 +293,7 @@ Ask an LLM to attack the skill's logic: what happens on failure, unsupported con
 - [ ] `metadata.source` contains the resolved repository HTTPS URL
 - [ ] `license` is set (MIT for `tedivm`)
 - [ ] `metadata.author` is set (Robert Hafner for `tedivm`)
-- [ ] Description is third-person, specific, includes trigger keywords
+- [ ] Description is third-person, leads with when/why/use case, includes trigger terms, avoids a feature inventory or body summary, and includes negative triggers when useful
 - [ ] SKILL.md body is under 500 lines
 - [ ] File references are one level deep with forward slashes
 - [ ] Consistent terminology throughout
